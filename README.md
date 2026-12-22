@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # TerraWatch Disaster Management System (Spring Boot 3 + Thymeleaf + MySQL 8.4)
 
 Full-stack MVC disaster management application integrating Google Maps Satellite imagery, server-side Geocoding & Routes APIs, unregistered village detection, instant local authority alerting, and real-time WebSocket (STOMP) rescue team dispatch.
@@ -45,3 +46,7 @@ Full-stack MVC disaster management application integrating Google Maps Satellite
 - Usage of Google Maps Platform APIs may incur costs on your Google Cloud billing account.
 - Restrict your API key to HTTP referrers and required APIs (`Maps JavaScript API`, `Geocoding API`, `Routes API`).
 - This system assists human coordinators and must not be used as an autonomous or sole life-safety emergency routing system. Field dispatchers must verify routes with local authorities.
+=======
+# Terra-watch
+TerraWatch is an intelligent disaster response and humanitarian logistics platform built with Java Spring Boot and MySQL. It supports disaster monitoring, village detection, incident management, rescue team dispatch, interactive mapping, and coordinated emergency response.
+>>>>>>> 4ef9750db949b63612d4cc27ebd6cb25321669f0
