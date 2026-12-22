@@ -49,4 +49,6 @@ Full-stack MVC disaster management application integrating Google Maps Satellite
 =======
 # Terra-watch
 TerraWatch is an intelligent disaster response and humanitarian logistics platform built with Java Spring Boot and MySQL. It supports disaster monitoring, village detection, incident management, rescue team dispatch, interactive mapping, and coordinated emergency response.
+
+Final URL : https://terrawatch-disaster-response.ai.studio/
 >>>>>>> 4ef9750db949b63612d4cc27ebd6cb25321669f0
