@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Unregistered Villages')}"></head>
+<body class="bg-light">
+<header th:replace="~{fragments/layout :: topbar('villages')}"></header>
+<main class="container-fluid px-4 py-4">
+    <h1 class="h4 fw-semibold mb-3">Detected Unregistered Villages</h1>
+    <div class="border rounded bg-white table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr class="small text-muted">
+                    <th>Code</th>
+                    <th>Provisional Name</th>
+                    <th>Coordinates</th>
+                    <th>Nearest Registered</th>
+                    <th class="text-end">Distance (km)</th>
+                    <th class="text-end">Households</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="v : ${villages}">
+                    <td class="font-monospace small" th:text="${v.detectionCode}">UV-000</td>
+                    <td class="fw-medium" th:text="${v.provisionalName}">Sector</td>
+                    <td class="font-monospace small tabular-nums" th:text="${v.latitude} + ', ' + ${v.longitude}">0, 0</td>
+                    <td class="small" th:text="${v.nearestRegisteredName}">-</td>
+                    <td class="text-end tabular-nums" th:text="${v.distanceFromNearestKm}">0</td>
+                    <td class="text-end tabular-nums" th:text="${v.estimatedHouseholds}">0</td>
+                    <td class="small" th:text="${v.verificationStatus}">DETECTED</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(villages)}">
+                    <td colspan="7" class="text-center text-muted py-4 small">No unregistered villages detected yet.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,20 @@
+
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Launch TerraWatch",
+            "request": "launch",
+            "mainClass": "com.terrawatch.disaster.TerraWatchApplication",
+            "projectName": "disaster-management-system",
+            "cwd": "D:\\Edunet\\terrawatch-springboot-restful-api\\terrawatch-springboot",
+            "console": "internalConsole",
+            "serverReadyAction": {
+                "pattern": "Started TerraWatchApplication",
+                "uriFormat": "https://terrawatch-disaster-response.ai.studio/",
+                "action": "openExternally"
+            }
+        }
+    ]
+}

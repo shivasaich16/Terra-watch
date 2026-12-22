@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Incidents')}"></head>
+<body class="bg-light">
+<header th:replace="~{fragments/layout :: topbar('incidents')}"></header>
+<main class="container-fluid px-4 py-4">
+    <h1 class="h4 fw-semibold mb-3">Disaster Incidents</h1>
+    <div class="border rounded bg-white table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr class="small text-muted">
+                    <th>Code</th>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Severity</th>
+                    <th>Coordinates</th>
+                    <th class="text-end">Affected</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="inc : ${incidents}">
+                    <td class="font-monospace small" th:text="${inc.incidentCode}">INC-000</td>
+                    <td class="fw-medium" th:text="${inc.title}">Title</td>
+                    <td class="small" th:text="${inc.disasterType}">FLOOD</td>
+                    <td class="small fw-medium" th:text="${inc.severity}">HIGH</td>
+                    <td class="font-monospace small tabular-nums" th:text="${inc.latitude} + ', ' + ${inc.longitude}">0, 0</td>
+                    <td class="text-end tabular-nums" th:text="${inc.estimatedAffected}">0</td>
+                    <td class="small" th:text="${inc.status}">OPEN</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(incidents)}">
+                    <td colspan="7" class="text-center text-muted py-4 small">No incidents reported.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

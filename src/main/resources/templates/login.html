@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign In & Setup Admin')}"></head>
+<body class="bg-light min-vh-100 py-5">
+<div class="container" style="max-width: 1020px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <h1 class="h4 fw-semibold mb-1">TerraWatch — Sign In &amp; Setup Account</h1>
+            <p class="small text-muted mb-0">Admin sign-in uses CAPTCHA (maximum 2 admins). Staff sign-in uses registered mobile number OTP.</p>
+        </div>
+        <a th:if="${isAuthenticated}" th:href="@{/}" class="btn btn-outline-secondary btn-sm">Back to Portal</a>
+    </div>
+
+    <div class="row g-4 align-items-stretch">
+        <!-- Left: Admin Sign In with CAPTCHA + Staff OTP Login -->
+        <div class="col-lg-6 d-flex flex-column gap-3">
+            <div class="border rounded bg-white p-4 w-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-semibold mb-0">Admin Sign In (CAPTCHA)</h2>
+                    <span class="small text-muted" th:text="${adminCount} + '/' + ${maxAdminUsers} + ' admins'">0/2 admins</span>
+                </div>
+
+                <div th:if="${param.error != null and param.error[0] == 'captcha'}" class="alert alert-danger py-2 small">Invalid or expired CAPTCHA code. Please try again.</div>
+                <div th:if="${param.error != null and param.error[0] != 'captcha'}" class="alert alert-danger py-2 small">Invalid email or password, or maximum of 2 active sessions reached.</div>
+                <div th:if="${param.logout}" class="alert alert-secondary py-2 small">Signed out successfully.</div>
+                <div th:if="${createdEmail != ''}" class="alert alert-success py-2 small">
+                    Account created for <span th:text="${createdName != null ? createdName : 'Member'}"></span>
+                    (<span class="font-monospace" th:text="${createdEmail}"></span>). Sign in below.
+                </div>
+
+                <form th:action="@{/login}" method="post">
+                    <input id="captchaId" type="hidden" name="captchaId" th:value="${captchaId}" />
+                    <div class="mb-2">
+                        <label for="username" class="form-label small fw-medium">Email Address</label>
+                        <input id="username" name="username" type="email" class="form-control form-control-sm"
+                               th:value="${createdEmail}" placeholder="admin@agency.org" required autofocus />
+                    </div>
+                    <div class="mb-2">
+                        <label for="password" class="form-label small fw-medium">Password</label>
+                        <input id="password" name="password" type="password" class="form-control form-control-sm"
+                               placeholder="Enter your password" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="captchaAnswer" class="form-label small fw-medium">Security Verification (CAPTCHA)</label>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <img id="captchaImg" th:src="${captchaDataUrl}" alt="CAPTCHA verification code"
+                                 class="border rounded bg-light" style="height: 44px; width: 174px;" />
+                            <button id="refreshCaptchaBtn" type="button" class="btn btn-outline-secondary btn-sm">Refresh</button>
+                        </div>
+                        <input id="captchaAnswer" name="captchaAnswer" type="text" maxlength="6"
+                               class="form-control form-control-sm font-monospace text-uppercase"
+                               placeholder="Enter 6-character code" required autocomplete="off" />
+                    </div>
+                    <button type="submit" class="btn btn-dark btn-sm w-100">Sign In as Admin</button>
+                </form>
+
+                <!-- Registered Admin Accounts Reflected Live -->
+                <div class="mt-4 pt-3 border-top">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold">Registered Admin Accounts</span>
+                        <span class="small text-muted" th:text="${adminSlotsRemaining} + ' slot(s) left'">2 slot(s) left</span>
+                    </div>
+                    <div th:if="${#lists.isEmpty(accounts)}" class="small text-muted py-2">
+                        No admin accounts yet. Create one on the right (maximum 2).
+                    </div>
+                    <div th:each="acc : ${accounts}" class="py-2 border-bottom small">
+                        <div class="fw-medium" th:text="${acc['fullName']}">Name</div>
+                        <div class="text-muted font-monospace"
+                             th:text="${acc['emailDisplay']} + ' · ' + ${acc['department']} + ' · ' + ${acc['role']}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Staff Mobile OTP Sign In -->
+            <div class="border rounded bg-white p-4 w-100">
+                <h2 class="h6 fw-semibold mb-1">Staff Login (Mobile OTP)</h2>
+                <p class="small text-muted mb-3">Enter your registered mobile number to receive a single-use 6-digit OTP.</p>
+                <div id="otpFeedback" class="alert py-2 small d-none"></div>
+                <div class="input-group input-group-sm mb-2">
+                    <input id="otpPhone" type="tel" class="form-control font-monospace" placeholder="+91 9876543210" />
+                    <button id="sendOtpBtn" type="button" class="btn btn-outline-dark">Send OTP</button>
+                </div>
+                <div id="otpVerifyRow" class="input-group input-group-sm d-none">
+                    <input id="otpCode" type="text" inputmode="numeric" maxlength="6" class="form-control font-monospace" placeholder="6-digit OTP" />
+                    <button id="verifyOtpBtn" type="button" class="btn btn-dark">Verify &amp; Sign In</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Setup Admin Account Card (Max 2) -->
+        <div class="col-lg-6 d-flex">
+            <div class="border rounded bg-white p-4 w-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 fw-semibold mb-0"
+                        th:text="${requiresSetup} ? 'Setup Admin Account' : 'Add Coordinator Account'">Setup Admin Account</h2>
+                    <span class="small text-muted"
+                          th:text="${adminCount} + '/' + ${maxAdminUsers} + ' admins'">0/2 admins</span>
+                </div>
+                <p class="small text-muted mb-3">
+                    Maximum of 2 administrator accounts allowed. Stored securely with BCrypt hashing in MySQL 8.4.
+                </p>
+
+                <div th:if="${setupError}" class="alert alert-danger py-2 small" th:text="${setupError}"></div>
+
+                <div th:if="${!canCreateAccount}" class="border rounded bg-light p-3 small text-muted">
+                    Maximum of 2 administrator accounts have been registered. Sign in on the left with CAPTCHA verification.
+                </div>
+
+                <form th:if="${canCreateAccount}" th:action="@{/setup-admin}" th:object="${setupForm}" method="post">
+                    <div class="mb-2">
+                        <label for="fullName" class="form-label small fw-medium">Full Name</label>
+                        <input id="fullName" th:field="*{fullName}" type="text" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                        <label for="email" class="form-label small fw-medium">Admin Email</label>
+                        <input id="email" th:field="*{email}" type="email" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-sm-7">
+                            <label for="department" class="form-label small fw-medium">Department / Agency</label>
+                            <input id="department" th:field="*{department}" type="text" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-sm-5">
+                            <label for="radioCallsign" class="form-label small fw-medium">Callsign</label>
+                            <input id="radioCallsign" th:field="*{radioCallsign}" type="text" class="form-control form-control-sm font-monospace" />
+                        </div>
+                    </div>
+                    <div th:if="${isAdmin}" class="mb-2">
+                        <label for="role" class="form-label small fw-medium">Account Role</label>
+                        <select id="role" th:field="*{role}" class="form-select form-select-sm">
+                            <option th:if="${adminSlotsRemaining > 0}" value="ROLE_ADMIN">Administrator (Max 2 Total)</option>
+                            <option value="ROLE_AUTHORITY">Local Authority</option>
+                            <option value="ROLE_RESCUER">Field Staff / Rescuer</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label for="setupPassword" class="form-label small fw-medium">Password</label>
+                            <input id="setupPassword" th:field="*{password}" type="password" class="form-control form-control-sm" minlength="8" required />
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="confirmPassword" class="form-label small fw-medium">Confirm Password</label>
+                            <input id="confirmPassword" th:field="*{confirmPassword}" type="password" class="form-control form-control-sm" minlength="8" required />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-dark btn-sm w-100"
+                            th:text="${requiresSetup} ? 'Create Admin Account' : 'Add Account'">Create Admin Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Staff Registration Card (ROLE_RESCUER + unique mobile for OTP) -->
+    <div class="border rounded bg-white p-4 mt-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="h6 fw-semibold mb-0">Register Field Staff Account</h2>
+            <span class="small text-muted">Assigned ROLE_RESCUER · Mobile number required for OTP login</span>
+        </div>
+        <form th:action="@{/staff/register}" th:object="${staffForm}" method="post" class="row g-2">
+            <div class="col-md-3">
+                <label class="form-label small fw-medium">Full Name</label>
+                <input th:field="*{fullName}" type="text" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-medium">Staff Email</label>
+                <input th:field="*{email}" type="email" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-medium">Mobile Number (OTP)</label>
+                <input th:field="*{phone}" type="tel" class="form-control form-control-sm font-monospace" placeholder="+91 9876543210" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-medium">Callsign</label>
+                <input th:field="*{radioCallsign}" type="text" class="form-control form-control-sm font-monospace" placeholder="FLD-01" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-medium">Sector</label>
+                <input th:field="*{assignedRegion}" type="text" class="form-control form-control-sm" placeholder="North Valley" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-medium">Department</label>
+                <input th:field="*{department}" type="text" class="form-control form-control-sm" placeholder="Field Rescue Operations" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-medium">Password</label>
+                <input th:field="*{password}" type="password" class="form-control form-control-sm" minlength="8" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-medium">Confirm</label>
+                <input th:field="*{confirmPassword}" type="password" class="form-control form-control-sm" minlength="8" required />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-dark btn-sm w-100">Register Staff</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+function xsrfHeaders() {
+    const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
+    const h = { 'Content-Type': 'application/json' };
+    if (m) h['X-XSRF-TOKEN'] = decodeURIComponent(m[1]);
+    return h;
+}
+document.getElementById('refreshCaptchaBtn')?.addEventListener('click', async () => {
+    const res = await fetch('/captcha', { cache: 'no-store' });
+    const data = await res.json();
+    document.getElementById('captchaId').value = data.captchaId;
+    document.getElementById('captchaImg').src = data.svgDataUrl;
+    document.getElementById('captchaAnswer').value = '';
+});
+document.getElementById('sendOtpBtn')?.addEventListener('click', async () => {
+    const phone = document.getElementById('otpPhone').value.trim();
+    const box = document.getElementById('otpFeedback');
+    const res = await fetch('/staff/otp/request', {
+        method: 'POST', headers: xsrfHeaders(), body: JSON.stringify({ phone })
+    });
+    const data = await res.json();
+    box.className = 'alert py-2 small ' + (res.ok ? 'alert-success' : 'alert-danger');
+    box.textContent = res.ok ? ('OTP sent to ' + data.maskedPhone) : data.error;
+    if (res.ok) document.getElementById('otpVerifyRow').classList.remove('d-none');
+});
+document.getElementById('verifyOtpBtn')?.addEventListener('click', async () => {
+    const phone = document.getElementById('otpPhone').value.trim();
+    const otp = document.getElementById('otpCode').value.trim();
+    const box = document.getElementById('otpFeedback');
+    const res = await fetch('/staff/otp/verify', {
+        method: 'POST', headers: xsrfHeaders(), body: JSON.stringify({ phone, otp })
+    });
+    const data = await res.json();
+    if (res.ok && data.redirect) { window.location.href = data.redirect; return; }
+    box.className = 'alert py-2 small alert-danger';
+    box.textContent = data.error || 'OTP verification failed.';
+});
+</script>
+</body>
+</html>
